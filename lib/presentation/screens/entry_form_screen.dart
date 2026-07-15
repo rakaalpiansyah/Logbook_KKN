@@ -1,0 +1,522 @@
+import 'dart:io';
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as p;
+
+import 'package:logbook/data/models/logbook_entry.dart';
+import 'package:logbook/data/repositories/logbook_repository.dart';
+import 'package:logbook/presentation/widgets/glassmorphic_card.dart';
+import 'package:logbook/services/logbook_service.dart';
+
+/// A form screen for adding or editing a [LogbookEntry].
+///
+/// When [existingEntry] is non-null the form enters edit mode and pre-fills
+/// every field. Image attachments picked from the gallery are copied into the
+/// app's document directory for persistence.
+class EntryFormScreen extends StatefulWidget {
+  /// The entry to edit, or `null` to create a new entry.
+  final LogbookEntry? existingEntry;
+
+  const EntryFormScreen({super.key, this.existingEntry});
+
+  @override
+  State<EntryFormScreen> createState() => _EntryFormScreenState();
+}
+
+class _EntryFormScreenState extends State<EntryFormScreen>
+    with SingleTickerProviderStateMixin {
+  // ---------------------------------------------------------------------------
+  // Service
+  // ---------------------------------------------------------------------------
+  final LogbookService _logbookService = LogbookService(LogbookRepository());
+
+  // ---------------------------------------------------------------------------
+  // Form state
+  // ---------------------------------------------------------------------------
+  final _formKey = GlobalKey<FormState>();
+
+  late DateTime _selectedDate;
+  late final TextEditingController _kegiatanCtrl;
+  late final TextEditingController _outputCtrl;
+  String? _imagePath;
+  bool _isSaving = false;
+
+  // Animation
+  late final AnimationController _animCtrl;
+  late final Animation<double> _fadeAnim;
+  late final Animation<Offset> _slideAnim;
+
+  // ---------------------------------------------------------------------------
+  // Lifecycle
+  // ---------------------------------------------------------------------------
+  @override
+  void initState() {
+    super.initState();
+
+    final entry = widget.existingEntry;
+    _selectedDate = entry != null ? entry.tanggal : DateTime.now();
+    _kegiatanCtrl = TextEditingController(text: entry?.kegiatan ?? '');
+    _outputCtrl = TextEditingController(text: entry?.output ?? '');
+    _imagePath = entry?.lampiranPath;
+
+    _animCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    _fadeAnim = CurvedAnimation(parent: _animCtrl, curve: Curves.easeOut);
+    _slideAnim = Tween<Offset>(
+      begin: const Offset(0, 0.08),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _animCtrl, curve: Curves.easeOutCubic));
+
+    _animCtrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _kegiatanCtrl.dispose();
+    _outputCtrl.dispose();
+    _animCtrl.dispose();
+    super.dispose();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Date picker
+  // ---------------------------------------------------------------------------
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2030),
+      builder: (ctx, child) {
+        return Theme(
+          data: ThemeData.dark().copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: Color(0xFF00BFA6),
+              onPrimary: Colors.white,
+              surface: Color(0xFF1A1F36),
+              onSurface: Colors.white,
+            ),
+            dialogTheme: DialogThemeData(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Image picker
+  // ---------------------------------------------------------------------------
+  Future<void> _pickImage() async {
+    try {
+      final pickedFile =
+          await ImagePicker().pickImage(source: ImageSource.gallery);
+      if (pickedFile == null) return;
+
+      // Copy to app documents for persistence.
+      final appDir = await getApplicationDocumentsDirectory();
+      final fileName =
+          'lampiran_${DateTime.now().millisecondsSinceEpoch}${p.extension(pickedFile.path)}';
+      final savedFile =
+          await File(pickedFile.path).copy(p.join(appDir.path, fileName));
+
+      setState(() => _imagePath = savedFile.path);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal memilih gambar: $e',
+              style: GoogleFonts.inter(color: Colors.white)),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Save
+  // ---------------------------------------------------------------------------
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSaving = true);
+
+    try {
+      if (widget.existingEntry != null) {
+        await _logbookService.updateEntry(
+          id: widget.existingEntry!.id,
+          tanggal: _selectedDate,
+          kegiatan: _kegiatanCtrl.text.trim(),
+          output: _outputCtrl.text.trim(),
+          lampiranPath: _imagePath,
+        );
+      } else {
+        await _logbookService.addEntry(
+          tanggal: _selectedDate,
+          kegiatan: _kegiatanCtrl.text.trim(),
+          output: _outputCtrl.text.trim(),
+          lampiranPath: _imagePath,
+        );
+      }
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.existingEntry != null
+                ? 'Kegiatan berhasil diperbarui'
+                : 'Kegiatan berhasil ditambahkan',
+            style: GoogleFonts.inter(color: Colors.white),
+          ),
+          backgroundColor: const Color(0xFF00BFA6),
+          behavior: SnackBarBehavior.floating,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan: $e',
+              style: GoogleFonts.inter(color: Colors.white)),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Build
+  // ---------------------------------------------------------------------------
+  @override
+  Widget build(BuildContext context) {
+    final isEdit = widget.existingEntry != null;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0A0E21),
+      extendBodyBehindAppBar: true,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: ClipRRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            child: AppBar(
+              backgroundColor: Colors.white.withOpacity(0.05),
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white70, size: 20),
+                onPressed: () => Navigator.pop(context),
+              ),
+              title: Text(
+                isEdit ? 'Edit Kegiatan' : 'Tambah Kegiatan',
+                style: GoogleFonts.outfit(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+              centerTitle: true,
+            ),
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: FadeTransition(
+          opacity: _fadeAnim,
+          child: SlideTransition(
+            position: _slideAnim,
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Date picker
+                    _buildDateSelector(),
+                    const SizedBox(height: 16),
+
+                    // Kegiatan
+                    _buildMultilineField(
+                      controller: _kegiatanCtrl,
+                      label: 'Kegiatan',
+                      hint: 'Jelaskan kegiatan yang dilakukan…',
+                      icon: Icons.event_note_outlined,
+                      minLines: 3,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Kegiatan wajib diisi'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Output
+                    _buildMultilineField(
+                      controller: _outputCtrl,
+                      label: 'Output / Hasil',
+                      hint: 'Tuliskan output atau hasil kegiatan…',
+                      icon: Icons.check_circle_outline_rounded,
+                      minLines: 3,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Output wajib diisi'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Image picker
+                    _buildImageSection(),
+                    const SizedBox(height: 32),
+
+                    // Save button
+                    _buildSaveButton(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Date selector
+  // ---------------------------------------------------------------------------
+  Widget _buildDateSelector() {
+    return GlassmorphicCard(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      borderRadius: 16,
+      child: InkWell(
+        onTap: _pickDate,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          child: Row(
+            children: [
+              const Icon(Icons.calendar_today_rounded,
+                  color: Color(0xFF00E5FF), size: 22),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Tanggal',
+                      style: GoogleFonts.inter(
+                          color: Colors.white38, fontSize: 12),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      DateFormat('EEEE, dd MMMM yyyy', 'id_ID')
+                          .format(_selectedDate),
+                      style: GoogleFonts.inter(
+                          color: Colors.white, fontSize: 15),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_drop_down_rounded,
+                  color: Colors.white38, size: 28),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Multiline field
+  // ---------------------------------------------------------------------------
+  Widget _buildMultilineField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required IconData icon,
+    int minLines = 1,
+    String? Function(String?)? validator,
+  }) {
+    return GlassmorphicCard(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      borderRadius: 16,
+      child: TextFormField(
+        controller: controller,
+        minLines: minLines,
+        maxLines: null,
+        style: GoogleFonts.inter(color: Colors.white, fontSize: 15),
+        validator: validator,
+        decoration: InputDecoration(
+          prefixIcon: Padding(
+            padding: const EdgeInsets.only(bottom: 0),
+            child: Icon(icon, color: const Color(0xFF00E5FF), size: 22),
+          ),
+          prefixIconConstraints:
+              const BoxConstraints(minWidth: 48, minHeight: 0),
+          labelText: label,
+          hintText: hint,
+          hintStyle:
+              GoogleFonts.inter(color: Colors.white24, fontSize: 14),
+          labelStyle:
+              GoogleFonts.inter(color: Colors.white38, fontSize: 14),
+          floatingLabelStyle:
+              GoogleFonts.inter(color: const Color(0xFF00E5FF), fontSize: 14),
+          border: InputBorder.none,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Image section
+  // ---------------------------------------------------------------------------
+  Widget _buildImageSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Lampiran (Opsional)',
+          style: GoogleFonts.inter(color: Colors.white54, fontSize: 13),
+        ),
+        const SizedBox(height: 10),
+
+        // Thumbnail preview
+        if (_imagePath != null &&
+            _imagePath!.isNotEmpty &&
+            File(_imagePath!).existsSync())
+          GlassmorphicCard(
+            padding: const EdgeInsets.all(8),
+            borderRadius: 16,
+            child: Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.file(
+                    File(_imagePath!),
+                    width: double.infinity,
+                    height: 200,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: GestureDetector(
+                    onTap: () => setState(() => _imagePath = null),
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.close_rounded,
+                          color: Colors.white70, size: 18),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+        const SizedBox(height: 10),
+
+        // Pick button
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: OutlinedButton.icon(
+            onPressed: _pickImage,
+            icon: const Icon(Icons.add_photo_alternate_outlined,
+                color: Color(0xFF00E5FF), size: 22),
+            label: Text(
+              _imagePath != null ? 'Ganti Gambar' : 'Pilih Gambar',
+              style: GoogleFonts.inter(
+                  color: const Color(0xFF00E5FF), fontSize: 14),
+            ),
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(
+                  color: const Color(0xFF00E5FF).withOpacity(0.3)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Save button
+  // ---------------------------------------------------------------------------
+  Widget _buildSaveButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 54,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: const LinearGradient(
+            colors: [Color(0xFF00BFA6), Color(0xFF00E5FF)],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF00BFA6).withOpacity(0.4),
+              blurRadius: 20,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: ElevatedButton(
+          onPressed: _isSaving ? null : _save,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          child: _isSaving
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(
+                  widget.existingEntry != null
+                      ? 'Perbarui Kegiatan'
+                      : 'Simpan Kegiatan',
+                  style: GoogleFonts.outfit(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
