@@ -12,6 +12,8 @@ import 'package:logbook/data/models/logbook_entry.dart';
 import 'package:logbook/data/repositories/logbook_repository.dart';
 import 'package:logbook/presentation/widgets/glassmorphic_card.dart';
 import 'package:logbook/services/logbook_service.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:logbook/services/groq_service.dart';
 
 /// A form screen for adding or editing a [LogbookEntry].
 ///
@@ -45,6 +47,14 @@ class _EntryFormScreenState extends State<EntryFormScreen>
   late final TextEditingController _outputCtrl;
   String? _imagePath;
   bool _isSaving = false;
+
+  // STT & Groq
+  final stt.SpeechToText _speechToText = stt.SpeechToText();
+  bool _isListening = false;
+  final GroqService _groqService = GroqService();
+  bool _isRefiningKegiatan = false;
+  bool _isRefiningOutput = false;
+  String _activeSttField = '';
 
   // Animation
   late final AnimationController _animCtrl;
@@ -205,6 +215,94 @@ class _EntryFormScreenState extends State<EntryFormScreen>
   }
 
   // ---------------------------------------------------------------------------
+  // STT & Groq Methods
+  // ---------------------------------------------------------------------------
+  Future<void> _listen(String field) async {
+    if (!_isListening) {
+      bool available = await _speechToText.initialize(
+        onStatus: (status) {
+          if (status == 'notListening' || status == 'done') {
+            if (mounted) setState(() => _isListening = false);
+          }
+        },
+        onError: (error) {
+          if (mounted) setState(() => _isListening = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('STT Error: ${error.errorMsg}')),
+          );
+        },
+      );
+
+      if (available) {
+        setState(() {
+          _isListening = true;
+          _activeSttField = field;
+        });
+        _speechToText.listen(
+          onResult: (result) {
+            setState(() {
+              if (field == 'kegiatan') {
+                _kegiatanCtrl.text = result.recognizedWords;
+              } else {
+                _outputCtrl.text = result.recognizedWords;
+              }
+            });
+          },
+          listenOptions: stt.SpeechListenOptions(localeId: 'id_ID'),
+        );
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Pengenalan suara tidak tersedia.')),
+        );
+      }
+    } else {
+      setState(() => _isListening = false);
+      _speechToText.stop();
+    }
+  }
+
+  Future<void> _refineText(String field) async {
+    final controller = field == 'kegiatan' ? _kegiatanCtrl : _outputCtrl;
+    final text = controller.text.trim();
+    if (text.isEmpty) return;
+
+    setState(() {
+      if (field == 'kegiatan') {
+        _isRefiningKegiatan = true;
+      } else {
+        _isRefiningOutput = true;
+      }
+    });
+
+    try {
+      final refined = await _groqService.refineText(text);
+      setState(() {
+        controller.text = refined;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal merapikan teks: $e',
+              style: GoogleFonts.inter(color: Colors.white)),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (field == 'kegiatan') {
+            _isRefiningKegiatan = false;
+          } else {
+            _isRefiningOutput = false;
+          }
+        });
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Build
   // ---------------------------------------------------------------------------
   @override
@@ -267,6 +365,8 @@ class _EntryFormScreenState extends State<EntryFormScreen>
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? 'Kegiatan wajib diisi'
                           : null,
+                      fieldKey: 'kegiatan',
+                      isRefining: _isRefiningKegiatan,
                     ),
                     const SizedBox(height: 16),
 
@@ -280,6 +380,8 @@ class _EntryFormScreenState extends State<EntryFormScreen>
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? 'Output wajib diisi'
                           : null,
+                      fieldKey: 'output',
+                      isRefining: _isRefiningOutput,
                     ),
                     const SizedBox(height: 16),
 
@@ -355,36 +457,77 @@ class _EntryFormScreenState extends State<EntryFormScreen>
     required IconData icon,
     int minLines = 1,
     String? Function(String?)? validator,
+    required String fieldKey,
+    required bool isRefining,
   }) {
+    final isListeningThisField = _isListening && _activeSttField == fieldKey;
+
     return GlassmorphicCard(
       useBlur: false, // MATIKAN BLUR UNTUK PERFORMA
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       borderRadius: 16,
-      child: TextFormField(
-        controller: controller,
-        minLines: minLines,
-        maxLines: null,
-        style: GoogleFonts.inter(color: Colors.white, fontSize: 15),
-        validator: validator,
-        decoration: InputDecoration(
-          prefixIcon: Padding(
-            padding: const EdgeInsets.only(bottom: 0),
-            child: Icon(icon, color: const Color(0xFF00E5FF), size: 22),
+      child: Column(
+        children: [
+          TextFormField(
+            controller: controller,
+            minLines: minLines,
+            maxLines: null,
+            style: GoogleFonts.inter(color: Colors.white, fontSize: 15),
+            validator: validator,
+            decoration: InputDecoration(
+              prefixIcon: Padding(
+                padding: const EdgeInsets.only(bottom: 0),
+                child: Icon(icon, color: const Color(0xFF00E5FF), size: 22),
+              ),
+              prefixIconConstraints:
+                  const BoxConstraints(minWidth: 48, minHeight: 0),
+              labelText: label,
+              hintText: hint,
+              hintStyle:
+                  GoogleFonts.inter(color: Colors.white24, fontSize: 14),
+              labelStyle:
+                  GoogleFonts.inter(color: Colors.white38, fontSize: 14),
+              floatingLabelStyle:
+                  GoogleFonts.inter(color: const Color(0xFF00E5FF), fontSize: 14),
+              border: InputBorder.none,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+            ),
           ),
-          prefixIconConstraints:
-              const BoxConstraints(minWidth: 48, minHeight: 0),
-          labelText: label,
-          hintText: hint,
-          hintStyle:
-              GoogleFonts.inter(color: Colors.white24, fontSize: 14),
-          labelStyle:
-              GoogleFonts.inter(color: Colors.white38, fontSize: 14),
-          floatingLabelStyle:
-              GoogleFonts.inter(color: const Color(0xFF00E5FF), fontSize: 14),
-          border: InputBorder.none,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-        ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12, bottom: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (isRefining)
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Color(0xFF00E5FF),
+                    ),
+                  )
+                else ...[
+                  IconButton(
+                    onPressed: () => _refineText(fieldKey),
+                    tooltip: 'Rapikan dengan AI',
+                    icon: const Icon(Icons.auto_awesome_rounded, color: Color(0xFF00BFA6), size: 20),
+                  ),
+                  IconButton(
+                    onPressed: () => _listen(fieldKey),
+                    tooltip: 'Dikte Suara',
+                    icon: Icon(
+                      isListeningThisField ? Icons.mic : Icons.mic_none,
+                      color: isListeningThisField ? Colors.redAccent : const Color(0xFF00BFA6),
+                      size: 24,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
