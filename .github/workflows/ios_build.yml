@@ -1,0 +1,46 @@
+name: Build iOS (No Codesign)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: # Allows you to run this workflow manually from the Actions tab
+
+jobs:
+  build-ios:
+    name: Build iOS App
+    runs-on: macos-latest # This is the magic part where GitHub gives you a free Mac
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.x' # Or match your specific Flutter version
+          channel: 'stable'
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Build iOS App (Unsigned)
+        # We use --no-codesign because we don't have Apple Developer certificates configured here
+        run: flutter build ios --release --no-codesign
+
+      - name: Zip iOS Output
+        run: |
+          cd build/ios/iphoneos
+          zip -r ios_app.zip Runner.app
+
+      - name: Upload iOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-output
+          path: build/ios/iphoneos/ios_app.zip

@@ -251,6 +251,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen>
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: GlassmorphicCard(
+        useBlur: false, // MATIKAN BLUR UNTUK PERFORMA
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         borderRadius: 16,
         child: TextFormField(

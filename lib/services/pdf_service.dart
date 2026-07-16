@@ -132,41 +132,47 @@ class PdfService {
                   style: const pw.TextStyle(fontSize: 12),
                 ),
                 pw.SizedBox(height: 12),
-                pw.Container(
-                  width: 250,
-                  child: pw.Column(
-                    children: [
-                      pw.Row(
-                        children: [
-                          pw.SizedBox(
-                              width: 80,
-                              child: pw.Text('Nama', style: const pw.TextStyle(fontSize: 12))),
-                          pw.Expanded(
-                              child: pw.Text(': ${profile.nama}', style: const pw.TextStyle(fontSize: 12))),
-                        ],
-                      ),
-                      pw.SizedBox(height: 6),
-                      pw.Row(
-                        children: [
-                          pw.SizedBox(
-                              width: 80,
-                              child: pw.Text('NIM', style: const pw.TextStyle(fontSize: 12))),
-                          pw.Expanded(
-                              child: pw.Text(': ${profile.nim}', style: const pw.TextStyle(fontSize: 12))),
-                        ],
-                      ),
-                      pw.SizedBox(height: 6),
-                      pw.Row(
-                        children: [
-                          pw.SizedBox(
-                              width: 80,
-                              child: pw.Text('Kelompok', style: const pw.TextStyle(fontSize: 12))),
-                          pw.Expanded(
-                              child: pw.Text(': ${profile.kelompok}', style: const pw.TextStyle(fontSize: 12))),
-                        ],
-                      ),
-                    ],
-                  ),
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.center,
+                  children: [
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Row(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.SizedBox(
+                                width: 80,
+                                child: pw.Text('Nama', style: const pw.TextStyle(fontSize: 12))),
+                            pw.Text(': ', style: const pw.TextStyle(fontSize: 12)),
+                            pw.Text(profile.nama, style: const pw.TextStyle(fontSize: 12)),
+                          ],
+                        ),
+                        pw.SizedBox(height: 6),
+                        pw.Row(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.SizedBox(
+                                width: 80,
+                                child: pw.Text('NIM', style: const pw.TextStyle(fontSize: 12))),
+                            pw.Text(': ', style: const pw.TextStyle(fontSize: 12)),
+                            pw.Text(profile.nim, style: const pw.TextStyle(fontSize: 12)),
+                          ],
+                        ),
+                        pw.SizedBox(height: 6),
+                        pw.Row(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.SizedBox(
+                                width: 80,
+                                child: pw.Text('Kelompok', style: const pw.TextStyle(fontSize: 12))),
+                            pw.Text(': ', style: const pw.TextStyle(fontSize: 12)),
+                            pw.Text(profile.kelompok, style: const pw.TextStyle(fontSize: 12)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
                 pw.Spacer(),
                 pw.Text(
@@ -467,15 +473,15 @@ class PdfService {
           pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
-              // Use an invisible text with identical styling as 'Mengetahui,' 
-              // to perfectly level the two columns.
-              pw.Text(
-                ' ',
-                style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
-              ),
               pw.Text(
                 'Mahasiswa,',
                 style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+              ),
+              // Use an invisible text with identical styling as 'Dosen Pembimbing' 
+              // to perfectly level the two columns vertically.
+              pw.Text(
+                'Dosen Pembimbing',
+                style: const pw.TextStyle(fontSize: 10, color: PdfColors.white),
               ),
               pw.SizedBox(height: 60),
               pw.Container(

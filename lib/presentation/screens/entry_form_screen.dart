@@ -304,6 +304,7 @@ class _EntryFormScreenState extends State<EntryFormScreen>
   // ---------------------------------------------------------------------------
   Widget _buildDateSelector() {
     return GlassmorphicCard(
+      useBlur: false, // MATIKAN BLUR UNTUK PERFORMA
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       borderRadius: 16,
       child: InkWell(
@@ -356,6 +357,7 @@ class _EntryFormScreenState extends State<EntryFormScreen>
     String? Function(String?)? validator,
   }) {
     return GlassmorphicCard(
+      useBlur: false, // MATIKAN BLUR UNTUK PERFORMA
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       borderRadius: 16,
       child: TextFormField(
@@ -405,6 +407,7 @@ class _EntryFormScreenState extends State<EntryFormScreen>
             _imagePath!.isNotEmpty &&
             File(_imagePath!).existsSync())
           GlassmorphicCard(
+            useBlur: false, // MATIKAN BLUR UNTUK PERFORMA
             padding: const EdgeInsets.all(8),
             borderRadius: 16,
             child: Stack(
@@ -416,6 +419,7 @@ class _EntryFormScreenState extends State<EntryFormScreen>
                     width: double.infinity,
                     height: 200,
                     fit: BoxFit.cover,
+                    cacheHeight: 400, // Cegah RAM jebol saat load foto asli kamera
                   ),
                 ),
                 Positioned(

@@ -132,6 +132,7 @@ class _LogbookTileState extends State<LogbookTile>
           width: 48,
           height: 48,
           fit: BoxFit.cover,
+          cacheWidth: 150, // CRITICAL FOR PERFORMANCE: prevent loading 10MB image into RAM just for a 48px thumbnail
           errorBuilder: (_, __, ___) => _buildTrailingIcon(),
         ),
       );
@@ -213,6 +214,7 @@ class _LogbookTileState extends State<LogbookTile>
                 color: Colors.white, size: 28),
           ),
           child: GlassmorphicCard(
+            useBlur: false, // CRITICAL FOR PERFORMANCE: BackdropFilter kills scrolling FPS
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: InkWell(
