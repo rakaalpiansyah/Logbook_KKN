@@ -45,6 +45,8 @@ class _EntryFormScreenState extends State<EntryFormScreen>
   late DateTime _selectedDate;
   late final TextEditingController _kegiatanCtrl;
   late final TextEditingController _outputCtrl;
+  late final TextEditingController _volumeCtrl;
+  late final TextEditingController _satuanCtrl;
   String? _imagePath;
   bool _isSaving = false;
 
@@ -72,6 +74,8 @@ class _EntryFormScreenState extends State<EntryFormScreen>
     _selectedDate = entry != null ? entry.tanggal : DateTime.now();
     _kegiatanCtrl = TextEditingController(text: entry?.kegiatan ?? '');
     _outputCtrl = TextEditingController(text: entry?.output ?? '');
+    _volumeCtrl = TextEditingController(text: entry?.volume ?? '');
+    _satuanCtrl = TextEditingController(text: entry?.satuan ?? '');
     _imagePath = entry?.lampiranPath;
 
     _animCtrl = AnimationController(
@@ -91,6 +95,8 @@ class _EntryFormScreenState extends State<EntryFormScreen>
   void dispose() {
     _kegiatanCtrl.dispose();
     _outputCtrl.dispose();
+    _volumeCtrl.dispose();
+    _satuanCtrl.dispose();
     _animCtrl.dispose();
     super.dispose();
   }
@@ -173,6 +179,8 @@ class _EntryFormScreenState extends State<EntryFormScreen>
           kegiatan: _kegiatanCtrl.text.trim(),
           output: _outputCtrl.text.trim(),
           lampiranPath: _imagePath,
+          volume: _volumeCtrl.text.trim(),
+          satuan: _satuanCtrl.text.trim(),
         );
       } else {
         await _logbookService.addEntry(
@@ -180,6 +188,8 @@ class _EntryFormScreenState extends State<EntryFormScreen>
           kegiatan: _kegiatanCtrl.text.trim(),
           output: _outputCtrl.text.trim(),
           lampiranPath: _imagePath,
+          volume: _volumeCtrl.text.trim(),
+          satuan: _satuanCtrl.text.trim(),
         );
       }
 
@@ -382,6 +392,55 @@ class _EntryFormScreenState extends State<EntryFormScreen>
                           : null,
                       fieldKey: 'output',
                       isRefining: _isRefiningOutput,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Volume & Satuan
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GlassmorphicCard(
+                            useBlur: false,
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                            borderRadius: 16,
+                            child: TextFormField(
+                              controller: _volumeCtrl,
+                              style: GoogleFonts.inter(color: Colors.white, fontSize: 15),
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                prefixIcon: const Icon(Icons.format_list_numbered_rounded, color: Color(0xFF00E5FF), size: 22),
+                                labelText: 'Volume',
+                                labelStyle: GoogleFonts.inter(color: Colors.white38, fontSize: 14),
+                                floatingLabelStyle: GoogleFonts.inter(color: const Color(0xFF00E5FF), fontSize: 14),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: GlassmorphicCard(
+                            useBlur: false,
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                            borderRadius: 16,
+                            child: TextFormField(
+                              controller: _satuanCtrl,
+                              style: GoogleFonts.inter(color: Colors.white, fontSize: 15),
+                              decoration: InputDecoration(
+                                prefixIcon: const Icon(Icons.straighten_rounded, color: Color(0xFF00E5FF), size: 22),
+                                labelText: 'Satuan',
+                                hintText: 'mis: Jam/Hari',
+                                hintStyle: GoogleFonts.inter(color: Colors.white24, fontSize: 14),
+                                labelStyle: GoogleFonts.inter(color: Colors.white38, fontSize: 14),
+                                floatingLabelStyle: GoogleFonts.inter(color: const Color(0xFF00E5FF), fontSize: 14),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
 

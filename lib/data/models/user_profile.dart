@@ -57,6 +57,24 @@ class UserProfile extends HiveObject {
   @HiveField(9)
   final DateTime updatedAt;
 
+  @HiveField(10, defaultValue: '')
+  final String dusunRtRw;
+
+  @HiveField(11, defaultValue: '')
+  final String desa;
+
+  @HiveField(12, defaultValue: '')
+  final String kecamatan;
+
+  @HiveField(13, defaultValue: '')
+  final String namaKetua;
+
+  @HiveField(14, defaultValue: '')
+  final String nimKetua;
+
+  @HiveField(15, defaultValue: '')
+  final String nipDpl;
+
   /// Creates a new [UserProfile] instance.
   UserProfile({
     required this.id,
@@ -69,6 +87,12 @@ class UserProfile extends HiveObject {
     required this.dosenPembimbing,
     required this.createdAt,
     required this.updatedAt,
+    this.dusunRtRw = '',
+    this.desa = '',
+    this.kecamatan = '',
+    this.namaKetua = '',
+    this.nimKetua = '',
+    this.nipDpl = '',
   });
 
   /// Returns a copy of this profile with the given fields replaced.
@@ -90,6 +114,12 @@ class UserProfile extends HiveObject {
     String? dosenPembimbing,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? dusunRtRw,
+    String? desa,
+    String? kecamatan,
+    String? namaKetua,
+    String? nimKetua,
+    String? nipDpl,
   }) {
     return UserProfile(
       id: id ?? this.id,
@@ -102,6 +132,12 @@ class UserProfile extends HiveObject {
       dosenPembimbing: dosenPembimbing ?? this.dosenPembimbing,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? DateTime.now(),
+      dusunRtRw: dusunRtRw ?? this.dusunRtRw,
+      desa: desa ?? this.desa,
+      kecamatan: kecamatan ?? this.kecamatan,
+      namaKetua: namaKetua ?? this.namaKetua,
+      nimKetua: nimKetua ?? this.nimKetua,
+      nipDpl: nipDpl ?? this.nipDpl,
     );
   }
 
@@ -110,7 +146,7 @@ class UserProfile extends HiveObject {
     return 'UserProfile(id: $id, nama: $nama, nim: $nim, '
         'kelompok: $kelompok, fakultas: $fakultas, '
         'programStudi: $programStudi, lokasiKkn: $lokasiKkn, '
-        'dosenPembimbing: $dosenPembimbing)';
+        'dosenPembimbing: $dosenPembimbing, dusun: $dusunRtRw, desa: $desa)';
   }
 
   @override

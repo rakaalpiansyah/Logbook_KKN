@@ -50,6 +50,12 @@ class LogbookEntry extends HiveObject {
   @HiveField(7)
   final DateTime updatedAt;
 
+  @HiveField(8, defaultValue: '')
+  final String volume;
+
+  @HiveField(9, defaultValue: '')
+  final String satuan;
+
   /// Creates a new [LogbookEntry] instance.
   LogbookEntry({
     required this.id,
@@ -60,6 +66,8 @@ class LogbookEntry extends HiveObject {
     this.lampiranPath,
     required this.createdAt,
     required this.updatedAt,
+    this.volume = '',
+    this.satuan = '',
   });
 
   /// Whether this entry has a photo attachment.
@@ -83,6 +91,8 @@ class LogbookEntry extends HiveObject {
     DateTime? createdAt,
     DateTime? updatedAt,
     bool clearLampiran = false,
+    String? volume,
+    String? satuan,
   }) {
     return LogbookEntry(
       id: id ?? this.id,
@@ -94,6 +104,8 @@ class LogbookEntry extends HiveObject {
           clearLampiran ? null : (lampiranPath ?? this.lampiranPath),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? DateTime.now(),
+      volume: volume ?? this.volume,
+      satuan: satuan ?? this.satuan,
     );
   }
 
@@ -101,7 +113,7 @@ class LogbookEntry extends HiveObject {
   String toString() {
     return 'LogbookEntry(id: $id, nomor: $nomor, tanggal: $tanggal, '
         'kegiatan: $kegiatan, output: $output, '
-        'lampiranPath: $lampiranPath)';
+        'lampiranPath: $lampiranPath, volume: $volume, satuan: $satuan)';
   }
 
   @override

@@ -27,13 +27,15 @@ class LogbookEntryAdapter extends TypeAdapter<LogbookEntry> {
       lampiranPath: fields[5] as String?,
       createdAt: fields[6] as DateTime,
       updatedAt: fields[7] as DateTime,
+      volume: fields[8] as String? ?? '',
+      satuan: fields[9] as String? ?? '',
     );
   }
 
   @override
   void write(BinaryWriter writer, LogbookEntry obj) {
     writer
-      ..writeByte(8) // number of fields
+      ..writeByte(10) // number of fields
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -49,7 +51,11 @@ class LogbookEntryAdapter extends TypeAdapter<LogbookEntry> {
       ..writeByte(6)
       ..write(obj.createdAt)
       ..writeByte(7)
-      ..write(obj.updatedAt);
+      ..write(obj.updatedAt)
+      ..writeByte(8)
+      ..write(obj.volume)
+      ..writeByte(9)
+      ..write(obj.satuan);
   }
 
   @override

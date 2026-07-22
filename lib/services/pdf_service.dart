@@ -236,7 +236,6 @@ class PdfService {
   // Header
   // ---------------------------------------------------------------------------
 
-  /// Centred header block with university name and logbook title.
   pw.Widget _buildHeader() {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.center,
@@ -266,60 +265,68 @@ class PdfService {
   // Profile section
   // ---------------------------------------------------------------------------
 
-  /// Two-column info block displaying the student's profile data.
   pw.Widget _buildProfileSection(UserProfile profile) {
-    final rows = <_ProfileRow>[
-      _ProfileRow('Nama Mahasiswa', profile.nama),
-      _ProfileRow('NIM', profile.nim),
-      _ProfileRow('Kelompok', profile.kelompok),
-      _ProfileRow(
-          'Fakultas/Prodi', '${profile.fakultas} / ${profile.programStudi}'),
-      _ProfileRow('Lokasi KKN', profile.lokasiKkn),
-      _ProfileRow('Dosen Pembimbing', profile.dosenPembimbing),
-    ];
-
-    return pw.Container(
-      padding: const pw.EdgeInsets.all(12),
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.grey600),
-        borderRadius: pw.BorderRadius.circular(4),
-      ),
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: rows.map((row) {
-          return pw.Padding(
-            padding: const pw.EdgeInsets.symmetric(vertical: 2),
-            child: pw.Row(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.SizedBox(
-                  width: 140,
-                  child: pw.Text(
-                    row.label,
-                    style: pw.TextStyle(
-                      fontWeight: pw.FontWeight.bold,
-                      fontSize: 10,
-                    ),
-                  ),
-                ),
-                pw.Text(
-                  ':  ',
-                  style: pw.TextStyle(
-                    fontWeight: pw.FontWeight.bold,
-                    fontSize: 10,
-                  ),
-                ),
-                pw.Expanded(
-                  child: pw.Text(
-                    row.value,
-                    style: const pw.TextStyle(fontSize: 10),
-                  ),
-                ),
-              ],
-            ),
-          );
-        }).toList(),
-      ),
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.SizedBox(width: 80, child: pw.Text('1. Nama', style: const pw.TextStyle(fontSize: 11))),
+            pw.Text(': ${profile.nama}', style: const pw.TextStyle(fontSize: 11)),
+          ],
+        ),
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.SizedBox(width: 80, child: pw.Text('2. Kelompok', style: const pw.TextStyle(fontSize: 11))),
+            pw.Text(': ${profile.kelompok}', style: const pw.TextStyle(fontSize: 11)),
+          ],
+        ),
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.SizedBox(width: 80, child: pw.Text('3. Lokasi', style: const pw.TextStyle(fontSize: 11))),
+            pw.Text(':', style: const pw.TextStyle(fontSize: 11)),
+          ],
+        ),
+        pw.Padding(
+          padding: const pw.EdgeInsets.only(left: 12),
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.SizedBox(width: 90, child: pw.Text('Dusun RT/RW', style: const pw.TextStyle(fontSize: 11))),
+                  pw.Text(': ${profile.dusunRtRw.isEmpty ? '..........................................................................' : profile.dusunRtRw}', style: const pw.TextStyle(fontSize: 11)),
+                ],
+              ),
+              pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.SizedBox(width: 90, child: pw.Text('Desa', style: const pw.TextStyle(fontSize: 11))),
+                  pw.Text(': ${profile.desa.isEmpty ? '..........................................................................' : profile.desa}', style: const pw.TextStyle(fontSize: 11)),
+                ],
+              ),
+              pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.SizedBox(width: 90, child: pw.Text('Kecamatan', style: const pw.TextStyle(fontSize: 11))),
+                  pw.Text(': ${profile.kecamatan.isEmpty ? '..........................................................................' : profile.kecamatan}', style: const pw.TextStyle(fontSize: 11)),
+                ],
+              ),
+              pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.SizedBox(width: 90, child: pw.Text('Kabupaten', style: const pw.TextStyle(fontSize: 11))),
+                  pw.Text(': ${profile.lokasiKkn}', style: const pw.TextStyle(fontSize: 11)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -327,10 +334,6 @@ class PdfService {
   // Activity table
   // ---------------------------------------------------------------------------
 
-  /// Bordered table with columns: No, Tanggal, Kegiatan, Output, Lampiran.
-  ///
-  /// Built manually (rather than via `fromTextArray`) so that the Lampiran
-  /// column can embed actual images when an attachment exists.
   pw.Widget _buildTable({
     required List<LogbookEntry> entries,
     required DateFormat dateFormatter,
@@ -343,19 +346,19 @@ class PdfService {
     );
     const cellStyle = pw.TextStyle(fontSize: 9);
 
-    // Column width definitions matching the original layout.
     final columnWidths = <int, pw.TableColumnWidth>{
       0: const pw.FixedColumnWidth(30), // No
-      1: const pw.FixedColumnWidth(80), // Tanggal
-      2: const pw.FlexColumnWidth(3), // Kegiatan
-      3: const pw.FlexColumnWidth(2), // Output
-      4: const pw.FixedColumnWidth(80), // Lampiran
+      1: const pw.FlexColumnWidth(3), // Kegiatan
+      2: const pw.FlexColumnWidth(2), // Output
+      3: const pw.FixedColumnWidth(50), // Volume
+      4: const pw.FixedColumnWidth(50), // Satuan
+      5: const pw.FixedColumnWidth(70), // Bukti/Foto
     };
 
     // --- Header row ---
     final headerRow = pw.TableRow(
-      decoration: const pw.BoxDecoration(color: PdfColors.grey300),
-      children: ['No', 'Tanggal', 'Kegiatan', 'Output', 'Lampiran']
+      decoration: const pw.BoxDecoration(color: PdfColors.yellow),
+      children: ['No', 'Kegiatan', 'Output', 'Volume', 'Satuan', 'Bukti/Foto']
           .map(
             (title) => pw.Padding(
               padding: cellPadding,
@@ -367,22 +370,23 @@ class PdfService {
 
     // --- Data rows ---
     final dataRows = entries.map((entry) {
-      // Build the Lampiran cell: image if available, dash otherwise.
       pw.Widget lampiranCell;
       if (imageCache.containsKey(entry.id)) {
         lampiranCell = pw.Image(
           imageCache[entry.id]!,
-          width: 65,
-          height: 65,
+          width: 60,
+          height: 60,
           fit: pw.BoxFit.contain,
         );
       } else {
         lampiranCell = pw.Text('-', style: cellStyle, textAlign: pw.TextAlign.center);
       }
 
+      // Menambahkan tanggal di dalam kolom Kegiatan agar sesuai format tabel template
+      final tanggalStr = dateFormatter.format(entry.tanggal);
+
       return pw.TableRow(
         children: [
-          // No
           pw.Padding(
             padding: cellPadding,
             child: pw.Text(
@@ -391,26 +395,32 @@ class PdfService {
               textAlign: pw.TextAlign.center,
             ),
           ),
-          // Tanggal
           pw.Padding(
             padding: cellPadding,
-            child: pw.Text(
-              dateFormatter.format(entry.tanggal),
-              style: cellStyle,
-              textAlign: pw.TextAlign.center,
+            child: pw.RichText(
+              text: pw.TextSpan(
+                children: [
+                  pw.TextSpan(
+                    text: '[$tanggalStr]\n',
+                    style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+                  ),
+                  pw.TextSpan(text: entry.kegiatan, style: cellStyle),
+                ],
+              ),
             ),
           ),
-          // Kegiatan
-          pw.Padding(
-            padding: cellPadding,
-            child: pw.Text(entry.kegiatan, style: cellStyle),
-          ),
-          // Output
           pw.Padding(
             padding: cellPadding,
             child: pw.Text(entry.output, style: cellStyle),
           ),
-          // Lampiran
+          pw.Padding(
+            padding: cellPadding,
+            child: pw.Text(entry.volume.isNotEmpty ? entry.volume : '-', style: cellStyle, textAlign: pw.TextAlign.center),
+          ),
+          pw.Padding(
+            padding: cellPadding,
+            child: pw.Text(entry.satuan.isNotEmpty ? entry.satuan : '-', style: cellStyle, textAlign: pw.TextAlign.center),
+          ),
           pw.Padding(
             padding: cellPadding,
             child: pw.Center(child: lampiranCell),
@@ -420,7 +430,7 @@ class PdfService {
     }).toList();
 
     return pw.Table(
-      border: pw.TableBorder.all(color: PdfColors.grey800),
+      border: pw.TableBorder.all(color: PdfColors.black),
       columnWidths: columnWidths,
       children: [headerRow, ...dataRows],
     );
@@ -430,76 +440,50 @@ class PdfService {
   // Footer / signature block
   // ---------------------------------------------------------------------------
 
-  /// Dual-signature block: lecturer on the left, student on the right.
   pw.Widget _buildFooter(UserProfile profile) {
     return pw.Container(
       margin: const pw.EdgeInsets.only(top: 10, bottom: 20),
-      child: pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+      child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          // Left — Dosen Pembimbing
-          pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.center,
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text(
-                'Mengetahui,',
-                style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+              // Left — Ketua Kelompok
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text('...................................................................., ...............................2026', style: const pw.TextStyle(fontSize: 10, color: PdfColors.white)),
+                  pw.Text('Ketua Kelompok,', style: const pw.TextStyle(fontSize: 10)),
+                  pw.SizedBox(height: 50),
+                  pw.Text(profile.namaKetua.isNotEmpty ? profile.namaKetua : '...............................................', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                  pw.Text('NIM. ${profile.nimKetua.isNotEmpty ? profile.nimKetua : '...............................................'}', style: const pw.TextStyle(fontSize: 10)),
+                ],
               ),
-              pw.Text(
-                'Dosen Pembimbing',
-                style: const pw.TextStyle(fontSize: 10),
-              ),
-              pw.SizedBox(height: 60),
-              pw.Container(
-                width: 150,
-                decoration: const pw.BoxDecoration(
-                  border: pw.Border(
-                    bottom: pw.BorderSide(color: PdfColors.black),
-                  ),
-                ),
-              ),
-              pw.SizedBox(height: 4),
-              pw.Text(
-                profile.dosenPembimbing,
-                style: pw.TextStyle(
-                  fontSize: 10,
-                  fontWeight: pw.FontWeight.bold,
-                ),
+              // Right — Peserta
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text('......................................................, ...............................2026', style: const pw.TextStyle(fontSize: 10)),
+                  pw.Text('Peserta,', style: const pw.TextStyle(fontSize: 10)),
+                  pw.SizedBox(height: 50),
+                  pw.Text(profile.nama.isNotEmpty ? profile.nama : '...............................................', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                  pw.Text('NIM. ${profile.nim.isNotEmpty ? profile.nim : '...............................................'}', style: const pw.TextStyle(fontSize: 10)),
+                ],
               ),
             ],
           ),
-          // Right — Mahasiswa
+          pw.SizedBox(height: 30),
+          // Bottom Left - DPL
           pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.center,
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text(
-                'Mahasiswa,',
-                style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
-              ),
-              // Use an invisible text with identical styling as 'Dosen Pembimbing' 
-              // to perfectly level the two columns vertically.
-              pw.Text(
-                'Dosen Pembimbing',
-                style: const pw.TextStyle(fontSize: 10, color: PdfColors.white),
-              ),
-              pw.SizedBox(height: 60),
-              pw.Container(
-                width: 150,
-                decoration: const pw.BoxDecoration(
-                  border: pw.Border(
-                    bottom: pw.BorderSide(color: PdfColors.black),
-                  ),
-                ),
-              ),
-              pw.SizedBox(height: 4),
-              pw.Text(
-                profile.nama,
-                style: pw.TextStyle(
-                  fontSize: 10,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
+              pw.Text('Mengetahui,', style: const pw.TextStyle(fontSize: 10)),
+              pw.Text('Dosen Pembimbing Lapangan', style: const pw.TextStyle(fontSize: 10)),
+              pw.SizedBox(height: 50),
+              pw.Text(profile.dosenPembimbing.isNotEmpty ? profile.dosenPembimbing : '...............................................', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+              pw.Text('NIP. ${profile.nipDpl.isNotEmpty ? profile.nipDpl : '...............................................'}', style: const pw.TextStyle(fontSize: 10)),
             ],
           ),
         ],
@@ -508,14 +492,4 @@ class PdfService {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Internal helper class
-// ---------------------------------------------------------------------------
-
-/// Simple label-value pair used in the profile info block.
-class _ProfileRow {
-  final String label;
-  final String value;
-
-  const _ProfileRow(this.label, this.value);
-}
+// End of file

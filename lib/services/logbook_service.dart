@@ -63,6 +63,12 @@ class LogbookService {
     required String programStudi,
     required String lokasiKkn,
     required String dosenPembimbing,
+    String dusunRtRw = '',
+    String desa = '',
+    String kecamatan = '',
+    String namaKetua = '',
+    String nimKetua = '',
+    String nipDpl = '',
   }) async {
     // --- Validation ---
     if (nama.trim().isEmpty) {
@@ -102,6 +108,12 @@ class LogbookService {
       dosenPembimbing: dosenPembimbing.trim(),
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
+      dusunRtRw: dusunRtRw.trim(),
+      desa: desa.trim(),
+      kecamatan: kecamatan.trim(),
+      namaKetua: namaKetua.trim(),
+      nimKetua: nimKetua.trim(),
+      nipDpl: nipDpl.trim(),
     );
 
     await _repository.saveProfile(profile);
@@ -125,6 +137,8 @@ class LogbookService {
     required String kegiatan,
     required String output,
     String? lampiranPath,
+    String volume = '',
+    String satuan = '',
   }) async {
     _validateEntryFields(kegiatan: kegiatan, output: output);
 
@@ -139,6 +153,8 @@ class LogbookService {
       lampiranPath: lampiranPath,
       createdAt: now,
       updatedAt: now,
+      volume: volume.trim(),
+      satuan: satuan.trim(),
     );
 
     await _repository.addEntry(entry);
@@ -157,6 +173,8 @@ class LogbookService {
     required String kegiatan,
     required String output,
     String? lampiranPath,
+    String volume = '',
+    String satuan = '',
   }) async {
     _validateEntryFields(kegiatan: kegiatan, output: output);
 
@@ -174,6 +192,8 @@ class LogbookService {
       lampiranPath: lampiranPath,
       createdAt: existing.createdAt,
       updatedAt: DateTime.now(),
+      volume: volume.trim(),
+      satuan: satuan.trim(),
     );
 
     await _repository.updateEntry(updated);

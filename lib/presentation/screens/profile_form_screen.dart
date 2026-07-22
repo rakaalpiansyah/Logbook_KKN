@@ -42,6 +42,12 @@ class _ProfileFormScreenState extends State<ProfileFormScreen>
   late final TextEditingController _prodiCtrl;
   late final TextEditingController _lokasiCtrl;
   late final TextEditingController _dosenCtrl;
+  late final TextEditingController _nipDplCtrl;
+  late final TextEditingController _dusunCtrl;
+  late final TextEditingController _desaCtrl;
+  late final TextEditingController _kecamatanCtrl;
+  late final TextEditingController _namaKetuaCtrl;
+  late final TextEditingController _nimKetuaCtrl;
 
   bool _isSaving = false;
 
@@ -65,6 +71,12 @@ class _ProfileFormScreenState extends State<ProfileFormScreen>
     _prodiCtrl = TextEditingController(text: p?.programStudi ?? '');
     _lokasiCtrl = TextEditingController(text: p?.lokasiKkn ?? '');
     _dosenCtrl = TextEditingController(text: p?.dosenPembimbing ?? '');
+    _nipDplCtrl = TextEditingController(text: p?.nipDpl ?? '');
+    _dusunCtrl = TextEditingController(text: p?.dusunRtRw ?? '');
+    _desaCtrl = TextEditingController(text: p?.desa ?? '');
+    _kecamatanCtrl = TextEditingController(text: p?.kecamatan ?? '');
+    _namaKetuaCtrl = TextEditingController(text: p?.namaKetua ?? '');
+    _nimKetuaCtrl = TextEditingController(text: p?.nimKetua ?? '');
 
     _animCtrl = AnimationController(
       vsync: this,
@@ -88,6 +100,12 @@ class _ProfileFormScreenState extends State<ProfileFormScreen>
     _prodiCtrl.dispose();
     _lokasiCtrl.dispose();
     _dosenCtrl.dispose();
+    _nipDplCtrl.dispose();
+    _dusunCtrl.dispose();
+    _desaCtrl.dispose();
+    _kecamatanCtrl.dispose();
+    _namaKetuaCtrl.dispose();
+    _nimKetuaCtrl.dispose();
     _animCtrl.dispose();
     super.dispose();
   }
@@ -108,6 +126,12 @@ class _ProfileFormScreenState extends State<ProfileFormScreen>
         programStudi: _prodiCtrl.text.trim(),
         lokasiKkn: _lokasiCtrl.text.trim(),
         dosenPembimbing: _dosenCtrl.text.trim(),
+        dusunRtRw: _dusunCtrl.text.trim(),
+        desa: _desaCtrl.text.trim(),
+        kecamatan: _kecamatanCtrl.text.trim(),
+        namaKetua: _namaKetuaCtrl.text.trim(),
+        nimKetua: _nimKetuaCtrl.text.trim(),
+        nipDpl: _nipDplCtrl.text.trim(),
       );
 
       if (!mounted) return;
@@ -216,15 +240,57 @@ class _ProfileFormScreenState extends State<ProfileFormScreen>
                     ),
                     _buildField(
                       controller: _lokasiCtrl,
-                      label: 'Lokasi KKN',
-                      icon: Icons.location_on_outlined,
+                      label: 'Lokasi KKN (Kabupaten/Kota)',
+                      icon: Icons.location_city_outlined,
                       textCapitalization: TextCapitalization.words,
                     ),
                     _buildField(
+                      controller: _kecamatanCtrl,
+                      label: 'Kecamatan',
+                      icon: Icons.map_outlined,
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                    _buildField(
+                      controller: _desaCtrl,
+                      label: 'Desa/Kelurahan',
+                      icon: Icons.holiday_village_outlined,
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                    _buildField(
+                      controller: _dusunCtrl,
+                      label: 'Dusun / RT / RW',
+                      icon: Icons.home_work_outlined,
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Struktur Kelompok & DPL',
+                      style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildField(
+                      controller: _namaKetuaCtrl,
+                      label: 'Nama Ketua Kelompok',
+                      icon: Icons.person_add_alt_1_outlined,
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                    _buildField(
+                      controller: _nimKetuaCtrl,
+                      label: 'NIM Ketua Kelompok',
+                      icon: Icons.badge_outlined,
+                      keyboardType: TextInputType.number,
+                    ),
+                    _buildField(
                       controller: _dosenCtrl,
-                      label: 'Dosen Pembimbing',
+                      label: 'Nama Dosen Pembimbing (DPL)',
                       icon: Icons.supervisor_account_outlined,
                       textCapitalization: TextCapitalization.words,
+                    ),
+                    _buildField(
+                      controller: _nipDplCtrl,
+                      label: 'NIP / NIDN DPL',
+                      icon: Icons.pin_outlined,
+                      keyboardType: TextInputType.number,
                     ),
                     const SizedBox(height: 28),
                     _buildSaveButton(),
