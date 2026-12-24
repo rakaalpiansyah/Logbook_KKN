@@ -19,6 +19,7 @@ migrate_working_dir/
 local.properties
 .gradle/
 *.lock
+!/pubspec.lock
 *.jks
 key.properties
 
